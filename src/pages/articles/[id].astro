@@ -1,0 +1,17 @@
+---
+import { getArticles } from '../../lib/articles';
+
+export async function getStaticPaths() {
+  const articles = await getArticles();
+  return articles.map((a) => ({ params: { id: a.id }, props: { article: a } }));
+}
+const { article } = Astro.props;
+---
+<html lang="ja">
+  <head><meta charset="utf-8" /><title>{article.title}</title></head>
+  <body>
+    <h1>{article.title}</h1>
+    <p>更新時刻: {article.revisedAt}</p>
+    <p><a href="/">記事一覧へ戻る</a></p>
+  </body>
+</html>

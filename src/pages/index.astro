@@ -1,0 +1,15 @@
+---
+import { getArticles } from '../lib/articles';
+const articles = await getArticles();
+---
+<html lang="ja">
+  <head><meta charset="utf-8" /><title>SSG Grafana検証サイト</title></head>
+  <body>
+    <h1>SSG Grafana検証サイト</h1>
+    <ul>
+      {articles.map((a) => (
+        <li><a href={`/articles/${a.id}/`}>{a.title}</a></li>
+      ))}
+    </ul>
+  </body>
+</html>
