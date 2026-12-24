@@ -18,7 +18,7 @@ async function fetchArticles(): Promise<Article[]> {
     ];
   }
   const res = await fetch(
-    `https://${domain}.microcms.io/api/v1/articles?limit=100&fields=id,title,revisedAt`,
+    `https://${domain}.microcms.io/api/v1/articles?fields=id,title,revisedAt`,
     { headers: { 'X-MICROCMS-API-KEY': apiKey } },
   );
   if (!res.ok) {
