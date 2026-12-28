@@ -1,2 +1,6 @@
 /site-status.json
   Cache-Control: no-store
+
+# 検証用: 記事ページをブラウザとCDNに1時間キャッシュさせる
+/articles/*
+  Cache-Control: public, max-age=3600
