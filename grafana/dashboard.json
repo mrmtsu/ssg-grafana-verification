@@ -1,0 +1,1213 @@
+{
+  "uid": "ssg-reflection-v3",
+  "title": "公開した記事はサイトに出ているか",
+  "schemaVersion": 39,
+  "editable": true,
+  "timezone": "Asia/Tokyo",
+  "refresh": "30s",
+  "time": {
+    "from": "now-3h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "いまの状態",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 7,
+        "h": 4
+      },
+      "hideTimeOverride": true,
+      "transparent": true,
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "index": 0,
+                  "text": "そろっている",
+                  "color": "#73BF69"
+                },
+                "1": {
+                  "index": 1,
+                  "text": "反映待ち",
+                  "color": "#FFB357"
+                },
+                "2": {
+                  "index": 2,
+                  "text": "止まっている",
+                  "color": "#F2495C"
+                },
+                "3": {
+                  "index": 3,
+                  "text": "確かめられない",
+                  "color": "#8E8E8E"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/state/"
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 40
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "hide": true,
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "__DS_CMS__"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "__CMS_URL__",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "contents",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "id",
+              "type": "string"
+            },
+            {
+              "selector": "title",
+              "text": "title",
+              "type": "string"
+            },
+            {
+              "selector": "revisedAt",
+              "text": "revisedAt",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "refId": "B",
+          "hide": true,
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "__DS_SITE__"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "__SITE_URL__",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "articles",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "id",
+              "type": "string"
+            },
+            {
+              "selector": "title",
+              "text": "title",
+              "type": "string"
+            },
+            {
+              "selector": "revisedAt",
+              "text": "revisedAt",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "refId": "P",
+          "hide": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DS_PROM__"
+          },
+          "expr": "min_over_time(ssg_diff_articles[6m])",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "type": "sql",
+          "expression": "SELECT CASE\n WHEN (SELECT COUNT(*) FROM A) = 0 OR (SELECT COUNT(*) FROM B) = 0 THEN 3\n WHEN (SELECT COUNT(*) FROM (SELECT A.id FROM A LEFT JOIN B ON A.id = B.id WHERE B.id IS NULL OR A.revisedAt <> B.revisedAt UNION ALL SELECT B.id FROM B LEFT JOIN A ON A.id = B.id WHERE A.id IS NULL) AS t) = 0 THEN 0\n WHEN COALESCE((SELECT MAX(__value__) FROM P), 0) > 0 THEN 2\n ELSE 1 END AS state",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "format": "alerting"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFramesByRefID",
+          "options": {
+            "include": "C"
+          }
+        }
+      ],
+      "description": "microCMSで公開中の記事と、サイトに出ている記事を見比べた結果。ちがいが5分以上続くと「止まっている」になる。"
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "次にすること",
+      "gridPos": {
+        "x": 7,
+        "y": 0,
+        "w": 12,
+        "h": 4
+      },
+      "hideTimeOverride": true,
+      "transparent": true,
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "index": 0,
+                  "text": "することはありません",
+                  "color": "#73BF69"
+                },
+                "10": {
+                  "index": 1,
+                  "text": "ビルドが終わるのを待つ（普段は1分以内）",
+                  "color": "#FFB357"
+                },
+                "20": {
+                  "index": 2,
+                  "text": "ビルドが実行中。終わるまで待つ",
+                  "color": "#FFB357"
+                },
+                "21": {
+                  "index": 3,
+                  "text": "ビルドが始まっていない → Webhookの設定とトークンを確認",
+                  "color": "#F2495C"
+                },
+                "24": {
+                  "index": 4,
+                  "text": "取り下げた記事が残っている → 公開終了のWebhook通知を確認",
+                  "color": "#F2495C"
+                },
+                "22": {
+                  "index": 5,
+                  "text": "ビルドが失敗している → 実行ログを開く",
+                  "color": "#F2495C"
+                },
+                "23": {
+                  "index": 6,
+                  "text": "ビルドは成功したのに内容がちがう → 記事を取得するコードとキャッシュを確認",
+                  "color": "#F2495C"
+                },
+                "30": {
+                  "index": 7,
+                  "text": "microCMSかサイトのデータを取得できない → 接続を確認",
+                  "color": "#8E8E8E"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/next_step/"
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 22
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "hide": true,
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "__DS_CMS__"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "__CMS_URL__",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "contents",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "id",
+              "type": "string"
+            },
+            {
+              "selector": "title",
+              "text": "title",
+              "type": "string"
+            },
+            {
+              "selector": "revisedAt",
+              "text": "revisedAt",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "refId": "B",
+          "hide": true,
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "__DS_SITE__"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "__SITE_URL__",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "articles",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "id",
+              "type": "string"
+            },
+            {
+              "selector": "title",
+              "text": "title",
+              "type": "string"
+            },
+            {
+              "selector": "revisedAt",
+              "text": "revisedAt",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "refId": "P",
+          "hide": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DS_PROM__"
+          },
+          "expr": "min_over_time(ssg_diff_articles[6m])",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "S",
+          "hide": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DS_PROM__"
+          },
+          "expr": "max_over_time(timestamp(ssg_diff_articles == 0)[7d:1m])",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "G",
+          "hide": true,
+          "datasource": {
+            "type": "grafana-github-datasource",
+            "uid": "__DS_GITHUB__"
+          },
+          "queryType": "Workflow_Runs",
+          "owner": "__GH_OWNER__",
+          "repository": "__GH_REPO__",
+          "options": {
+            "workflow": "__GH_WORKFLOW__"
+          }
+        },
+        {
+          "refId": "C",
+          "type": "sql",
+          "expression": "SELECT CASE\n WHEN (SELECT COUNT(*) FROM A) = 0 OR (SELECT COUNT(*) FROM B) = 0 THEN 30\n WHEN (SELECT COUNT(*) FROM (SELECT A.id FROM A LEFT JOIN B ON A.id = B.id WHERE B.id IS NULL OR A.revisedAt <> B.revisedAt UNION ALL SELECT B.id FROM B LEFT JOIN A ON A.id = B.id WHERE A.id IS NULL) AS t) = 0 THEN 0\n WHEN COALESCE((SELECT MAX(__value__) FROM P), 0) = 0 THEN 10\n WHEN (SELECT status FROM G ORDER BY created_at DESC LIMIT 1) <> 'completed' THEN 20\n WHEN COALESCE((SELECT UNIX_TIMESTAMP(MAX(created_at)) FROM G), 0) < COALESCE((SELECT MAX(__value__) FROM S), 0)\n  THEN CASE WHEN (SELECT COUNT(*) FROM (SELECT A.id FROM A LEFT JOIN B ON A.id = B.id WHERE B.id IS NULL OR A.revisedAt <> B.revisedAt) AS u) = 0 THEN 24 ELSE 21 END\n WHEN (SELECT conclusion FROM G ORDER BY created_at DESC LIMIT 1) = 'failure' THEN 22\n ELSE 23 END AS next_step",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFramesByRefID",
+          "options": {
+            "include": "C"
+          }
+        }
+      ],
+      "description": "ちがいが続いている時間と、そのあいだのビルドの記録から絞り込んだ行き先。",
+      "timeFrom": "7d"
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "ちがいが続いている時間",
+      "gridPos": {
+        "x": 19,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "hideTimeOverride": true,
+      "transparent": true,
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "index": 0,
+                  "text": "0分",
+                  "color": "#73BF69"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FFB357",
+                "value": 1
+              },
+              {
+                "color": "#F2495C",
+                "value": 5
+              }
+            ]
+          },
+          "unit": "suffix:分",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 40
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "hide": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DS_PROM__"
+          },
+          "expr": "((time() - max_over_time(timestamp(ssg_diff_articles == 0)[7d:1m])) / 60) * (ssg_diff_articles > bool 0)",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [],
+      "description": "最後にそろっていた時刻からの経過。普段は1分以内に反映される。"
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "① microCMSの最終更新",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 8,
+        "h": 3
+      },
+      "hideTimeOverride": true,
+      "transparent": true,
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/at_text/"
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 24
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "hide": true,
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "__DS_CMS__"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "__CMS_URL__",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "contents",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "id",
+              "type": "string"
+            },
+            {
+              "selector": "title",
+              "text": "title",
+              "type": "string"
+            },
+            {
+              "selector": "revisedAt",
+              "text": "revisedAt",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "refId": "C",
+          "type": "sql",
+          "expression": "SELECT DATE_FORMAT(DATE_ADD(STR_TO_DATE(MAX(revisedAt), '%Y-%m-%dT%H:%i:%s.%fZ'), INTERVAL 9 HOUR), '%m/%d %H:%i') AS at_text FROM A",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFramesByRefID",
+          "options": {
+            "include": "C"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "② 最後のビルド",
+      "gridPos": {
+        "x": 8,
+        "y": 4,
+        "w": 8,
+        "h": 3
+      },
+      "hideTimeOverride": true,
+      "transparent": true,
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^(成功.*)$",
+                "result": {
+                  "index": 0,
+                  "text": "$1",
+                  "color": "#73BF69"
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^(失敗.*)$",
+                "result": {
+                  "index": 1,
+                  "text": "$1",
+                  "color": "#F2495C"
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^(実行中.*)$",
+                "result": {
+                  "index": 2,
+                  "text": "$1",
+                  "color": "#FFB357"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/build_text/"
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 24
+        }
+      },
+      "targets": [
+        {
+          "refId": "G",
+          "hide": true,
+          "datasource": {
+            "type": "grafana-github-datasource",
+            "uid": "__DS_GITHUB__"
+          },
+          "queryType": "Workflow_Runs",
+          "owner": "__GH_OWNER__",
+          "repository": "__GH_REPO__",
+          "options": {
+            "workflow": "__GH_WORKFLOW__"
+          }
+        },
+        {
+          "refId": "C",
+          "type": "sql",
+          "expression": "SELECT CONCAT(CASE WHEN status <> 'completed' THEN '実行中' WHEN conclusion = 'success' THEN '成功' WHEN conclusion = 'failure' THEN '失敗' ELSE conclusion END, '（', DATE_FORMAT(DATE_ADD(created_at, INTERVAL 9 HOUR), '%m/%d %H:%i'), '）') AS build_text FROM G ORDER BY created_at DESC LIMIT 1",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFramesByRefID",
+          "options": {
+            "include": "C"
+          }
+        }
+      ],
+      "timeFrom": "7d"
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "③ サイトが作られた時刻",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 3
+      },
+      "hideTimeOverride": true,
+      "transparent": true,
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/at_text/"
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 24
+        }
+      },
+      "targets": [
+        {
+          "refId": "M",
+          "hide": true,
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "__DS_SITE__"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "__SITE_URL__",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "builtAt",
+              "text": "builtAt",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "refId": "C",
+          "type": "sql",
+          "expression": "SELECT DATE_FORMAT(DATE_ADD(STR_TO_DATE(MAX(builtAt), '%Y-%m-%dT%H:%i:%s.%fZ'), INTERVAL 9 HOUR), '%m/%d %H:%i') AS at_text FROM M",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFramesByRefID",
+          "options": {
+            "include": "C"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "ちがっている記事",
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 12,
+        "h": 6
+      },
+      "hideTimeOverride": true,
+      "transparent": true,
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "title"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 260
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "hide": true,
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "__DS_CMS__"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "__CMS_URL__",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "contents",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "id",
+              "type": "string"
+            },
+            {
+              "selector": "title",
+              "text": "title",
+              "type": "string"
+            },
+            {
+              "selector": "revisedAt",
+              "text": "revisedAt",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "refId": "B",
+          "hide": true,
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "__DS_SITE__"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "__SITE_URL__",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "articles",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "id",
+              "type": "string"
+            },
+            {
+              "selector": "title",
+              "text": "title",
+              "type": "string"
+            },
+            {
+              "selector": "revisedAt",
+              "text": "revisedAt",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "refId": "C",
+          "type": "sql",
+          "expression": "SELECT title, kind, microcms_at, site_at FROM (\n SELECT COALESCE(A.title, B.title) AS title,\n  CASE WHEN B.id IS NULL THEN 'サイトにない' ELSE '古いまま' END AS kind,\n  DATE_FORMAT(DATE_ADD(STR_TO_DATE(A.revisedAt, '%Y-%m-%dT%H:%i:%s.%fZ'), INTERVAL 9 HOUR), '%m/%d %H:%i') AS microcms_at,\n  CASE WHEN B.id IS NULL THEN '—' ELSE DATE_FORMAT(DATE_ADD(STR_TO_DATE(B.revisedAt, '%Y-%m-%dT%H:%i:%s.%fZ'), INTERVAL 9 HOUR), '%m/%d %H:%i') END AS site_at\n FROM A LEFT JOIN B ON A.id = B.id WHERE B.id IS NULL OR A.revisedAt <> B.revisedAt\n UNION ALL\n SELECT B.title, 'サイトに残っている', '—', DATE_FORMAT(DATE_ADD(STR_TO_DATE(B.revisedAt, '%Y-%m-%dT%H:%i:%s.%fZ'), INTERVAL 9 HOUR), '%m/%d %H:%i')\n FROM B LEFT JOIN A ON A.id = B.id WHERE A.id IS NULL\n UNION ALL\n SELECT 'ありません', '', '', '' WHERE (SELECT COUNT(*) FROM (SELECT A.id FROM A LEFT JOIN B ON A.id = B.id WHERE B.id IS NULL OR A.revisedAt <> B.revisedAt UNION ALL SELECT B.id FROM B LEFT JOIN A ON A.id = B.id WHERE A.id IS NULL) AS t) = 0\n) AS r",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFramesByRefID",
+          "options": {
+            "include": "C"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "title": "記事",
+              "kind": "どうちがうか",
+              "microcms_at": "microCMS",
+              "site_at": "サイト"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "最近のビルド",
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 12,
+        "h": 6
+      },
+      "hideTimeOverride": true,
+      "transparent": true,
+      "timeFrom": "7d",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "created_at"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:MM/DD HH:mm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "conclusion"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "success": {
+                        "index": 0,
+                        "text": "成功",
+                        "color": "#73BF69"
+                      },
+                      "failure": {
+                        "index": 1,
+                        "text": "失敗",
+                        "color": "#F2495C"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "event"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "repository_dispatch": {
+                        "index": 0,
+                        "text": "記事の公開"
+                      },
+                      "push": {
+                        "index": 1,
+                        "text": "コードの変更"
+                      },
+                      "workflow_dispatch": {
+                        "index": 2,
+                        "text": "手動"
+                      },
+                      "schedule": {
+                        "index": 3,
+                        "text": "定期実行"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "html_url"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": ".*",
+                      "result": {
+                        "index": 0,
+                        "text": "開く"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "開く",
+                    "url": "${__value.raw}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "G",
+          "hide": false,
+          "datasource": {
+            "type": "grafana-github-datasource",
+            "uid": "__DS_GITHUB__"
+          },
+          "queryType": "Workflow_Runs",
+          "owner": "__GH_OWNER__",
+          "repository": "__GH_REPO__",
+          "options": {
+            "workflow": "__GH_WORKFLOW__"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "created_at",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "limit",
+          "options": {
+            "limitField": 5
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "head_branch": true,
+              "head_sha": true,
+              "id": true,
+              "name": true,
+              "run_number": true,
+              "run_started_at": true,
+              "status": true,
+              "updated_at": true,
+              "url": true,
+              "workflow_id": true
+            },
+            "indexByName": {
+              "created_at": 0,
+              "conclusion": 1,
+              "event": 2,
+              "html_url": 3
+            },
+            "renameByName": {
+              "created_at": "時刻",
+              "conclusion": "結果",
+              "event": "きっかけ",
+              "html_url": "ログ"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "state-timeline",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 3
+      },
+      "transparent": true,
+      "title": "履歴（緑: そろっている　黄: 反映待ち　赤: 止まっている）",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "index": 0,
+                  "text": "そろっている",
+                  "color": "#73BF69"
+                },
+                "1": {
+                  "index": 1,
+                  "text": "反映待ち",
+                  "color": "#FFB357"
+                },
+                "2": {
+                  "index": 2,
+                  "text": "止まっている",
+                  "color": "#F2495C"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FFB357",
+                "value": 1
+              },
+              {
+                "color": "#F2495C",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "alignValue": "left",
+        "mergeValues": true,
+        "rowHeight": 0.9,
+        "showValue": "never",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "hide": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "__DS_PROM__"
+          },
+          "expr": "(ssg_diff_articles > bool 0) + (min_over_time(ssg_diff_articles[6m]) > bool 0)",
+          "instant": false,
+          "range": true,
+          "legendFormat": "状態"
+        }
+      ]
+    }
+  ]
+}
