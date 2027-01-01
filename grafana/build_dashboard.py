@@ -292,7 +292,7 @@ dashboard = {
     "uid": "ssg-reflection-v3",
     "title": "公開した記事はサイトに出ているか",
     "schemaVersion": 39, "editable": True, "timezone": "Asia/Tokyo",
-    "refresh": "5m", "time": {"from": "now-3h", "to": "now"},
+    "refresh": "1m", "time": {"from": "now-3h", "to": "now"},
     "panels": panels,
 }
 
