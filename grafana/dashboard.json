@@ -4,7 +4,7 @@
   "schemaVersion": 39,
   "editable": true,
   "timezone": "Asia/Tokyo",
-  "refresh": "30s",
+  "refresh": "1m",
   "time": {
     "from": "now-3h",
     "to": "now"
